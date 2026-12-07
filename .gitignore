@@ -1,0 +1,20 @@
+# Secrets — never commit these
+.env
+.env.local
+*.env
+
+# Runtime state (profile data, logs)
+data/
+*.log
+
+# Build output
+go-beyond
+go-beyond.exe
+*.exe
+/tmp/
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

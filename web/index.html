@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Go Beyond Your Stack</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <h1>Go Beyond Your Stack</h1>
+      <p class="tagline">Skill profile &middot; Gap analysis &middot; Learning path &middot; Progress &middot; Agent</p>
+    </div>
+    <div class="status">
+      <span id="agent-chip" class="chip">agent: &hellip;</span>
+      <span id="skill-count" class="chip subtle">&hellip; skills</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- 1. Skill profile -->
+    <section class="card" id="card-profile">
+      <h2><span class="num">1</span> Skill profile</h2>
+      <label class="field">
+        <span>Name</span>
+        <input id="profile-name" placeholder="Your name" autocomplete="off">
+      </label>
+
+      <h3>Skills you have</h3>
+      <div id="profile-skills" class="list compact"></div>
+
+      <div class="add-row">
+        <input id="known-search" list="skill-options" placeholder="Add a skill you know&hellip;" autocomplete="off">
+        <button class="btn" id="add-known">Add</button>
+      </div>
+    </section>
+
+    <!-- 2. Goal -->
+    <section class="card" id="card-goal">
+      <h2><span class="num">2</span> Goal</h2>
+      <label class="field">
+        <span>Pick a template</span>
+        <select id="goal-template"></select>
+      </label>
+      <p id="goal-desc" class="hint"></p>
+
+      <label class="field">
+        <span>Goal title</span>
+        <input id="goal-title" placeholder="e.g. Backend Developer (Go)" autocomplete="off">
+      </label>
+
+      <h3>Target skills</h3>
+      <div id="goal-targets" class="chips"></div>
+
+      <div class="add-row">
+        <input id="target-search" list="skill-options" placeholder="Add a target skill&hellip;" autocomplete="off">
+        <button class="btn" id="add-target">Add target</button>
+      </div>
+
+      <label class="field">
+        <span>Notes</span>
+        <textarea id="goal-notes" rows="2" placeholder="Anything you want to remember about this goal"></textarea>
+      </label>
+    </section>
+
+    <!-- 3. Gap analysis -->
+    <section class="card" id="card-gap">
+      <h2><span class="num">3</span> Gap analysis</h2>
+      <p class="hint">Skills missing for your goal, derived from the skill graph. Add or remove entries by hand.</p>
+      <div id="gap-list" class="list"></div>
+      <div class="add-row">
+        <input id="gap-search" list="skill-options" placeholder="Manually add a skill to the gap&hellip;" autocomplete="off">
+        <button class="btn" id="add-gap">Add to gap</button>
+      </div>
+    </section>
+
+    <!-- 4. Learning path -->
+    <section class="card" id="card-path">
+      <h2><span class="num">4</span> Learning path</h2>
+      <div id="path-next" class="next"></div>
+      <div id="path-list" class="list"></div>
+    </section>
+
+    <!-- 5. Agent -->
+    <section class="card wide" id="card-agent">
+      <h2><span class="num">5</span> Agent enrichment</h2>
+      <div class="agent-head">
+        <span id="agent-mode" class="chip"></span>
+        <button class="btn primary" id="enrich-btn">Enrich learning path</button>
+      </div>
+      <p id="agent-reason" class="hint"></p>
+      <div id="agent-output" class="agent-output"></div>
+    </section>
+  </main>
+
+  <datalist id="skill-options"></datalist>
+  <div id="toast" class="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
