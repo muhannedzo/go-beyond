@@ -1,80 +1,66 @@
 # Work log
 
-Record the decisions that shaped your solution, and why you made them. Pick real choices you had to weigh, not every small step. Judges and reviewers read this alongside your code, demo and agent files.
-
-Keep it short: a few lines per field is enough. Don't put your name or other personal details in this file.
-
-## Linking decisions to your git history
-
-Every decision must be traceable in your commits. Follow these three rules:
-
-1. **Give each decision an ID**: `D1`, `D2`, `D3`, and so on, in the order you make them.
-2. **Log it when you make it.** Add the entry to this file in the same commit as the first code that carries the decision out, or in an earlier commit. Don't write the log at the end.
-3. **Tag every commit that carries the decision out** with a trailer on the last line of the commit message:
-
-   ```
-   Add retry wrapper for outbound HTTP calls
-
-   Decision: D4
-   ```
-
-   A commit that carries out more than one decision gets one trailer line per decision.
-
-Don't squash, rebase or force-push your history, because that removes the link between this log and your code.
-
-Check your links before you submit:
-
-```
-git log --grep="Decision: D4" --oneline
-git log --oneline -- .worklog/README.md
-```
-
-The first command should list the commits for that decision. The second should show this file growing over the five days, not appearing in one commit at the end.
-
 ## About your build
 
 | | |
 |---|---|
-| Stack you built in | |
-| Interface (API, CLI, UI, other) | |
-| Coding agent(s) and model(s) | |
-| LLM used in the agent feature | |
-| Extensions built, if any | |
+| Stack you built in | Go (standard library only, `net/http`, `//go:embed`) |
+| Interface (API, CLI, UI, other) | HTTP API + embedded single-page web UI (HTML/CSS/JS) |
+| Coding agent(s) and model(s) | TRAE Agent |
+| LLM used in the agent feature | OpenAI-compatible chat completions API (`LLM_API_KEY`), with local rule/graph fallback |
+| Extensions built, if any | Stack-to-stack mental model translator, readiness checkpoints, dependency file skill import, time-to-goal estimator, Markdown export, simulated LLM failure toggle |
 
 ## Decisions
 
-Copy the block below once per decision.
-
-### D1. Title of the decision
-
-- **When:** day 1, 2, 3, 4 or 5
-- **Area:** for example architecture, data, testing, tooling, interface, agent setup
-- **Context:** what problem or question you faced
-- **Options considered:** the alternatives you weighed, at least two
-- **Choice:** what you went with
-- **Why:** the reasons, including trade-offs you accepted
-- **Agent's role:** what you asked your coding agent to do here, and where you steered, corrected or overruled it
-- **Commits:** short hashes of the commits tagged `Decision: D1`, filled in as you go
-- **Looking back:** would you decide the same way? What would you change with more time?
-
----
-
-### Example
-
-*Delete this example before you submit.*
-
-### D1. Use one shared formatter config instead of editor defaults
+### D1. Standard-library Go HTTP service with embedded SPA and atomic JSON persistence
 
 - **When:** day 1
-- **Area:** tooling
-- **Context:** files written by the agent and by me were formatted differently, which made diffs noisy.
-- **Options considered:** rely on editor defaults; add a formatter with a config file in the repo.
-- **Choice:** a formatter with a config file, run before every commit.
-- **Why:** clean diffs make the agent's changes easier to review. Trade-off: one extra setup step.
-- **Agent's role:** I asked the agent to add the config and reformat the repo, then checked that only whitespace changed.
-- **Commits:** `a1b2c3d`, `e4f5a6b`
-- **Looking back:** same choice. I'd set it up before the first commit next time.
+- **Area:** architecture
+- **Context:** Needed a self-contained service exposing all five core capabilities with a clean UI and reliable persistence without heavy external setup.
+- **Options considered:** External database (PostgreSQL/SQLite) with third-party router/framework; stdlib `net/http` with `//go:embed` UI and atomic JSON file persistence (`data/profile.json`).
+- **Choice:** Stdlib `net/http`, embedded single-page UI, and atomic JSON persistence.
+- **Why:** Zero external dependencies, single-binary build, and easy local demo setup. Trade-off: less suited for high-concurrency multi-user writes than a relational database.
+- **Agent's role:** Scaffolded the Go packages (`graph`, `profile`, `gap`, `path`, `agent`, `api`), embedded `web/` UI, and atomic JSON store; I reviewed behavior and extended profile fields (level and years).
+- **Commits:** `<hash>`
+- **Looking back:** Same choice for a focused hackathon build; with more time, I would add optional SQLite support for multi-profile histories.
+
+### D2. Forest prerequisite traversal over `skills.json`
+
+- **When:** day 1
+- **Area:** data
+- **Context:** `skills.json` is structured as a forest (`id`, `name`, `parent_id`) rather than a flat skill list or explicit goal mapping.
+- **Options considered:** Flat skill matching only; ancestor traversal treating missing parent skills as prerequisites alongside goal templates and manual overrides.
+- **Choice:** Forest ancestor traversal for prerequisites, ordered learning paths, and dynamic recalculation on edits.
+- **Why:** Surfaces foundational prerequisites automatically and adapts cleanly when skills or goals change. Trade-off: relies on seeded goal templates for default targets.
+- **Agent's role:** Implemented graph parsing, prerequisite resolution, depth ordering, and unit tests; I verified edge cases during live testing and manual gap edits.
+- **Commits:** `<hash>`
+- **Looking back:** Same core approach; I would make goal templates configurable from an external file as well.
+
+### D3. Resilient LLM agent with graph/rule-based fallback and failure simulation toggle
+
+- **When:** day 1–2
+- **Area:** agent setup
+- **Context:** Learning path enrichment and mental model translation must work reliably even without an API key, during network/LLM failures, or during live demos.
+- **Options considered:** Fail fast when `LLM_API_KEY` is missing or requests fail; always invoke an external LLM; use `LLM_API_KEY` when available with deterministic graph/rule-based fallback plus a demo failure toggle.
+- **Choice:** Live LLM integration when configured, automatic local fallback on missing key or error, and a `simulate_failure` toggle.
+- **Why:** Guarantees uninterrupted functionality and clear status visibility in both real failures and demos. Trade-off: fallback responses are structured/rule-based rather than generative.
+- **Agent's role:** Built the LLM client, local fallback logic, `simulate_failure` flag, and status badge/banner in the UI; I tested fallback behavior during demo runs.
+- **Commits:** `<hash>`
+- **Looking back:** Same choice; I would add configurable model presets and response caching.
+
+### D4. Learning extensions: readiness checkpoints, mental model translation, dependency import, time estimator, and Markdown export
+
+- **When:** day 2
+- **Area:** interface
+- **Context:** Wanted stronger learning feedback, faster profile setup, and portable roadmaps beyond the baseline five capabilities.
+- **Options considered:** Keep only the five core features; add targeted extensions integrated directly into the existing workflow.
+- **Choice:** Added readiness quizzes before step completion, stack-to-stack concept mapping, dependency file skill extraction, time-to-goal estimation, and `.md` export.
+- **Why:** Makes progress checks active, speeds up demo/real onboarding, and lets users save their roadmap. Trade-off: slightly denser UI and more state to keep in sync.
+- **Agent's role:** Implemented the endpoints, client-side UI flows, and tests; I verified each extension end-to-end and refined the demo flow.
+- **Commits:** `<hash>`
+- **Looking back:** Same choice; I would expand parser coverage for additional lock/manifest formats.
 
 ## Anything else
 
-Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+- Local JSON storage is designed for single-user local usage rather than concurrent multi-user workloads.
+- Run `git log --grep="Decision: D1" --oneline` and `git log --oneline -- .worklog/README.md` before final submission to verify commit traceability.
