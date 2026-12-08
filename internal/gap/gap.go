@@ -67,6 +67,12 @@ func Analyze(g *graph.Graph, p profile.Profile) Result {
 	}
 
 	for _, id := range p.Goal.TargetSkills {
+		// A manually removed target is dropped before we expand its
+		// prerequisites, so removing React.js also removes the JavaScript
+		// prerequisite that only existed because of it.
+		if p.OverrideRemoved(id) {
+			continue
+		}
 		if p.HasSkill(id) {
 			if skill, ok := g.Get(id); ok {
 				res.Covered = append(res.Covered, Item{

@@ -48,6 +48,13 @@ type Result struct {
 	Reason  string   `json:"reason,omitempty"`
 }
 
+// Options tunes a single enrichment run.
+type Options struct {
+	// SimulateFailure forces the fallback path even when a key is configured,
+	// so graceful degradation can be demonstrated on demand.
+	SimulateFailure bool
+}
+
 // Service orchestrates the LLM-first, fallback-second strategy.
 type Service struct {
 	client  *Client
@@ -72,7 +79,13 @@ func (s *Service) Mode() string {
 
 // Enrich tries the LLM first and falls back to local heuristics on any failure.
 // It never returns an error: the caller always gets usable advice.
-func (s *Service) Enrich(ctx context.Context, in Input) Result {
+func (s *Service) Enrich(ctx context.Context, in Input, opts Options) Result {
+	if opts.SimulateFailure {
+		fb := Fallback(in)
+		fb.Reason = "Simulated LLM failure (demo toggle) - using local graph-based advice."
+		return fb
+	}
+
 	if !s.client.Available() {
 		fb := Fallback(in)
 		fb.Reason = "No LLM_API_KEY configured - using local graph-based advice."

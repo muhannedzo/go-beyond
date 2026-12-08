@@ -38,11 +38,18 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("PUT /api/profile", s.handlePutProfile)
 	mux.HandleFunc("GET /api/gap", s.handleGap)
 	mux.HandleFunc("GET /api/path", s.handlePath)
+	mux.HandleFunc("GET /api/path/markdown", s.handlePathMarkdown)
 
 	mux.HandleFunc("POST /api/gap/add", s.handleGapAdd)
 	mux.HandleFunc("POST /api/gap/remove", s.handleGapRemove)
 	mux.HandleFunc("POST /api/path/complete", s.handleComplete)
 	mux.HandleFunc("POST /api/agent/enrich", s.handleEnrich)
+
+	// Extensions.
+	mux.HandleFunc("POST /api/agent/translate", s.handleTranslate)
+	mux.HandleFunc("GET /api/quiz", s.handleQuiz)
+	mux.HandleFunc("POST /api/quiz/check", s.handleQuizCheck)
+	mux.HandleFunc("POST /api/profile/import", s.handleImport)
 
 	if s.webFS != nil {
 		mux.Handle("GET /", http.FileServerFS(s.webFS))

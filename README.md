@@ -20,16 +20,28 @@ service has **zero third-party dependencies**.
 
 | # | Capability | Where it lives |
 |---|---|---|
-| 1 | **Skill profile** — skills, levels, years, and a goal (role / project / stack) | [internal/profile](internal/profile) · `PUT /api/profile` |
+| 1 | **Skill profile** — skills with proficiency (Beginner / Intermediate / Advanced) and years of experience, plus a goal (role / project / stack) | [internal/profile](internal/profile) · `PUT /api/profile` |
 | 2 | **Gap analysis** — missing target skills + missing prerequisites from the graph, with manual add/remove | [internal/gap](internal/gap) · `GET /api/gap`, `POST /api/gap/add|remove` |
 | 3 | **Learning path** — ordered, step-by-step plan that maps known skills to new ones | [internal/path](internal/path) · `GET /api/path` |
-| 4 | **Progress check** — mark steps done, see what's next, path auto-recalculates on any change | [internal/path](internal/path) · `POST /api/path/complete` |
-| 5 | **Agent feature** — LLM-enriched advice with a resilient fallback | [internal/agent](internal/agent) · `POST /api/agent/enrich` |
+| 4 | **Progress check** — a per-step **Complete** toggle gated by a short readiness checkpoint, a highlighted **Next Step** badge, and a visible banner whenever the path auto-recalculates | [internal/path](internal/path) · [internal/quiz](internal/quiz) · `POST /api/path/complete` |
+| 5 | **Agent feature** — LLM-enriched advice with a resilient graph-based fallback, plus a **Simulate LLM failure** toggle for demos | [internal/agent](internal/agent) · `POST /api/agent/enrich` |
 
 The skill graph in [skills.json](skills.json) is a forest: each skill optionally points at a
 broader parent (e.g. `React.js → JavaScript`, `PostgreSQL → SQL`, `OpenAI API → AI`). That
 hierarchy is what powers prerequisite detection, learning-path ordering, and the offline
 "fallback" intelligence.
+
+### Extensions (beyond the rubric)
+
+Five extras are included on top of the five core capabilities:
+
+| Extension | What it does | Where it lives |
+|---|---|---|
+| **Stack-to-stack mental model translator** | Explains how the concepts you already know map onto the target stack — e.g. Laravel *Eloquent* → Go *structs*, *Controllers* → `net/http` *handlers*, *Services* → *packages*. Uses the LLM when available and a curated rule-based concept map otherwise. A **Simulate LLM failure** toggle demos the fallback. | [internal/agent/concepts.go](internal/agent/concepts.go), [internal/agent/translate.go](internal/agent/translate.go) · `POST /api/agent/translate` |
+| **Interactive readiness quiz / checkpoint** | Marking a path step **done** opens a one-question multiple-choice checkpoint on that step's topic, with instant pass/fail feedback. Curated questions cover common skills; the rest are generated from the skill graph. The answer key is recomputed server-side and never trusted from the client. | [internal/quiz](internal/quiz) · `GET /api/quiz`, `POST /api/quiz/check` |
+| **Auto-detect skills from dependency files** | Paste or upload `package.json`, `composer.json`, `go.mod` or `requirements.txt` and the backend parses the dependencies into skills, pre-populating Section 1. | [internal/detect](internal/detect) · `POST /api/profile/import` |
+| **Estimated time to goal** | Estimates the remaining hours and weeks from the open gap, scaled by your average experience level and how close the target stack is to what you already know. Shown as a chip above the learning path. | [internal/path/estimate.go](internal/path/estimate.go) · `estimated_hours`/`estimated_weeks` on `GET /api/path` |
+| **Export learning path as Markdown** | Downloads the whole roadmap — next step, progress, estimate, a `- [ ]`/`- [x]` checklist, and the skills you already have — as a `.md` file. | [internal/path/markdown.go](internal/path/markdown.go) · `GET /api/path/markdown` |
 
 ---
 
@@ -89,6 +101,15 @@ it produces advice locally from the skill graph, and the UI badge shows `agent: 
 This path is also what you get automatically if the LLM **times out, errors, or returns
 unusable output** — the feature never breaks.
 
+### Forcing the fallback on demand (demo)
+
+Even with a key configured, tick **Simulate LLM failure** in Section 6 (Agent enrichment) — or
+Section 5 (Stack-to-stack translator) — before clicking its action button. The request sends
+`{ "simulate_failure": true }`, the agent short-circuits the LLM call, and the UI shows the
+`agent: fallback` badge with the reason
+*"Simulated LLM failure (demo toggle) - using local graph-based advice."* This is the quickest way
+to show graceful degradation in a short demo without touching your `.env`.
+
 ### AI mode (real LLM)
 
 Set a key and restart. The badge switches to `agent: LLM`.
@@ -128,13 +149,19 @@ easiest way to demo ai-mode vs. fallback-mode on screen.
 | GET | `/api/profile` | The stored profile |
 | PUT | `/api/profile` | Replace the profile (validated against the graph) |
 | GET | `/api/gap` | Current gap analysis |
-| GET | `/api/path` | Current learning path |
+| GET | `/api/path` | Current learning path (includes `estimated_hours` / `estimated_weeks`) |
+| GET | `/api/path/markdown` | Download the learning path as a Markdown file (`text/markdown`, attachment) |
 | POST | `/api/gap/add` | `{ "skill_id": 52 }` — add a skill to the gap by hand |
 | POST | `/api/gap/remove` | `{ "skill_id": 22 }` — remove a skill from the gap |
 | POST | `/api/path/complete` | `{ "skill_id": 221, "done": true }` — set step progress |
-| POST | `/api/agent/enrich` | Enrich the path; returns `mode` (`llm`/`fallback`) + `reason` |
+| POST | `/api/agent/enrich` | Enrich the path; optional body `{ "simulate_failure": true }` forces the fallback; returns `mode` (`llm`/`fallback`) + `reason` |
+| POST | `/api/agent/translate` | Map your current stack onto the target stack; optional body `{ "simulate_failure": true }` forces the rule-based mapping; returns `mode` + `concepts` |
+| GET | `/api/quiz?skill_id=52` | Readiness checkpoint question for a skill (no answer key) |
+| POST | `/api/quiz/check` | `{ "skill_id": 52, "answer": 0 }` — grade the answer; returns `{ correct, correct_index, explanation }` |
+| POST | `/api/profile/import` | `{ "content": "...", "filename": "package.json" }` — detect skills from a dependency file and pre-populate the profile |
 
 All write endpoints return the fresh `{ profile, gap, path }` state so the UI stays in sync.
+`/api/profile/import` additionally returns an `import` summary (`source`, `detected`, `added`).
 
 ---
 
@@ -145,8 +172,10 @@ main.go                     # wiring, .env loading, embedded UI, server
 internal/graph/             # skill-graph parsing + traversal (+ tests)
 internal/profile/           # profile model + atomic JSON store
 internal/gap/               # gap analysis with manual overrides
-internal/path/              # learning-path generation + progress
-internal/agent/             # LLM client + rule-based fallback
+internal/path/              # learning-path generation + progress, time estimate, Markdown export
+internal/agent/             # LLM client + rule-based fallback (enrich + stack-to-stack translator)
+internal/quiz/              # readiness-checkpoint questions (curated + graph-derived) (+ tests)
+internal/detect/            # dependency-file parsing (package.json, composer.json, go.mod, requirements.txt) (+ tests)
 internal/api/               # router, handlers, goal templates
 web/                        # single-page UI (index.html, styles.css, app.js)
 skills.json                 # the skill graph

@@ -33,11 +33,14 @@ type Step struct {
 
 // Path is the ordered plan that closes the current gap.
 type Path struct {
-	GoalTitle  string `json:"goal_title"`
-	Steps      []Step `json:"steps"`
-	NextStep   *Step  `json:"next_step,omitempty"`
-	DoneCount  int    `json:"done_count"`
-	TotalSteps int    `json:"total_steps"`
+	GoalTitle      string `json:"goal_title"`
+	Steps          []Step `json:"steps"`
+	NextStep       *Step  `json:"next_step,omitempty"`
+	DoneCount      int    `json:"done_count"`
+	TotalSteps     int    `json:"total_steps"`
+	EstimatedHours int    `json:"estimated_hours"`
+	EstimatedWeeks int    `json:"estimated_weeks"`
+	HoursPerWeek   int    `json:"hours_per_week"`
 }
 
 // Generate builds a learning path from the current gap and completion state.
@@ -74,6 +77,11 @@ func Generate(g *graph.Graph, p profile.Profile) Path {
 	}
 
 	out.TotalSteps = len(out.Steps)
+
+	est := estimateRemaining(out.Steps, p)
+	out.EstimatedHours = est.TotalHours
+	out.EstimatedWeeks = est.Weeks
+	out.HoursPerWeek = est.HoursPerWeek
 	return out
 }
 

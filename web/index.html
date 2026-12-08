@@ -30,10 +30,25 @@
       <h3>Skills you have</h3>
       <div id="profile-skills" class="list compact"></div>
 
-      <div class="add-row">
+      <div class="add-row wrap">
         <input id="known-search" list="skill-options" placeholder="Add a skill you know&hellip;" autocomplete="off">
+        <select id="known-level" title="Proficiency level">
+          <option value="1">Beginner</option>
+          <option value="3" selected>Intermediate</option>
+          <option value="5">Advanced</option>
+        </select>
+        <input id="known-years" type="number" min="0" step="0.5" value="1" title="Years of experience">
         <button class="btn" id="add-known">Add</button>
       </div>
+
+      <h3>Import from a dependency file</h3>
+      <p class="hint">Paste or upload package.json, composer.json, go.mod or requirements.txt to auto-detect your skills.</p>
+      <textarea id="dep-content" rows="4" placeholder="Paste your dependency manifest here&hellip;"></textarea>
+      <div class="add-row wrap">
+        <input type="file" id="dep-file" accept=".json,.mod,.txt,.lock,.cfg,.toml" class="file-input">
+        <button class="btn" id="dep-import">Detect skills</button>
+      </div>
+      <p id="dep-result" class="hint"></p>
     </section>
 
     <!-- 2. Goal -->
@@ -78,16 +93,39 @@
     <!-- 4. Learning path -->
     <section class="card" id="card-path">
       <h2><span class="num">4</span> Learning path</h2>
+      <div class="path-head">
+        <span id="path-estimate" class="chip info">Estimated time: &mdash;</span>
+        <button class="btn small" id="export-md">Export as Markdown</button>
+      </div>
+      <div id="adapt-banner" class="banner" hidden></div>
       <div id="path-next" class="next"></div>
       <div id="path-list" class="list"></div>
     </section>
 
-    <!-- 5. Agent -->
+    <!-- 5. Stack-to-stack translator -->
+    <section class="card wide" id="card-translator">
+      <h2><span class="num">5</span> Stack-to-stack translator</h2>
+      <p class="hint">See how the concepts you already know map onto your target stack &mdash; the mental model, not just the syntax.</p>
+      <div class="agent-head">
+        <span id="translate-mode" class="chip"></span>
+        <button class="btn primary" id="translate-btn">Translate my mental model</button>
+        <label class="toggle" title="Force the fallback path to demo graceful degradation">
+          <input type="checkbox" id="translate-simulate"> Simulate LLM failure
+        </label>
+      </div>
+      <p id="translate-reason" class="hint"></p>
+      <div id="translate-output" class="agent-output"></div>
+    </section>
+
+    <!-- 6. Agent -->
     <section class="card wide" id="card-agent">
-      <h2><span class="num">5</span> Agent enrichment</h2>
+      <h2><span class="num">6</span> Agent enrichment</h2>
       <div class="agent-head">
         <span id="agent-mode" class="chip"></span>
         <button class="btn primary" id="enrich-btn">Enrich learning path</button>
+        <label class="toggle" title="Force the fallback path to demo graceful degradation">
+          <input type="checkbox" id="simulate-failure"> Simulate LLM failure
+        </label>
       </div>
       <p id="agent-reason" class="hint"></p>
       <div id="agent-output" class="agent-output"></div>
@@ -95,6 +133,25 @@
   </main>
 
   <datalist id="skill-options"></datalist>
+
+  <!-- Readiness checkpoint shown before a step can be marked done -->
+  <div id="quiz-modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
+      <div class="modal-head">
+        <h3 id="quiz-title">Readiness checkpoint</h3>
+        <button class="close" id="quiz-close" title="Cancel">&times;</button>
+      </div>
+      <p class="hint">Pass a quick checkpoint before marking this step done.</p>
+      <p id="quiz-prompt" class="quiz-prompt"></p>
+      <div id="quiz-options" class="quiz-options"></div>
+      <p id="quiz-feedback" class="quiz-feedback" hidden></p>
+      <div class="modal-foot">
+        <button class="btn ghost" id="quiz-cancel">Cancel</button>
+        <button class="btn primary" id="quiz-submit" disabled>Check answer</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script src="/app.js"></script>

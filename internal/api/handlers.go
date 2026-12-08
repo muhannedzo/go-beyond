@@ -57,6 +57,14 @@ func (s *Server) handlePath(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, path.Generate(s.graph, s.store.Get()))
 }
 
+// handlePathMarkdown streams the current learning path as a downloadable file.
+func (s *Server) handlePathMarkdown(w http.ResponseWriter, r *http.Request) {
+	md := path.Markdown(s.graph, s.store.Get())
+	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="learning-path.md"`)
+	_, _ = w.Write([]byte(md))
+}
+
 // --- write endpoints --------------------------------------------------------
 
 func (s *Server) handlePutProfile(w http.ResponseWriter, r *http.Request) {
@@ -140,6 +148,12 @@ func (s *Server) handleComplete(w http.ResponseWriter, r *http.Request) {
 // handleEnrich runs the agent feature. It always returns usable advice: the
 // LLM result when available, otherwise a local fallback with an explanation.
 func (s *Server) handleEnrich(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		SimulateFailure bool `json:"simulate_failure"`
+	}
+	// The body is optional; an empty body simply means "no simulation".
+	_ = decodeJSON(w, r, &req)
+
 	p := s.store.Get()
 	analyzed := gap.Analyze(s.graph, p)
 
@@ -153,7 +167,7 @@ func (s *Server) handleEnrich(w http.ResponseWriter, r *http.Request) {
 		in.Missing = append(in.Missing, agent.SkillRef{ID: item.SkillID, Name: item.Name, Kind: item.Kind})
 	}
 
-	writeJSON(w, http.StatusOK, s.agent.Enrich(r.Context(), in))
+	writeJSON(w, http.StatusOK, s.agent.Enrich(r.Context(), in, agent.Options{SimulateFailure: req.SimulateFailure}))
 }
 
 // --- helpers ----------------------------------------------------------------

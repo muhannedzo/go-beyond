@@ -213,3 +213,159 @@ textarea { resize: vertical; }
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .toast.error { background: #b91c1c; }
+
+/* Profile add controls */
+.add-row.wrap { flex-wrap: wrap; }
+.add-row select, .add-row input[type="number"] { width: auto; flex: 0 0 auto; }
+.add-row select { min-width: 132px; }
+.add-row input[type="number"] { width: 76px; }
+.add-row input[list] { flex: 1 1 180px; }
+
+/* Proficiency / experience badge */
+.skill-badge {
+  font-size: .72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.skill-badge.beginner { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+.skill-badge.intermediate { background: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
+.skill-badge.advanced { background: var(--ok-soft); color: #14532d; border-color: #bbf7d0; }
+.item.mini select { width: auto; padding: 3px 6px; }
+
+/* Learning path header + adaptation banner */
+.path-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: #1e3a8a;
+  border: 1px solid #bfdbfe;
+  font-size: .85rem;
+  font-weight: 600;
+}
+.banner[hidden] { display: none; }
+.banner.success { background: var(--ok-soft); color: #14532d; border-color: #bbf7d0; }
+.banner .close {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+/* Checkbox toggle */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.toggle input { width: auto; }
+
+/* Complete toggle on path steps */
+.step-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.step-toggle input { width: auto; }
+
+/* Stack-to-stack translator */
+.arrow { color: var(--accent); font-weight: 700; }
+
+/* Dependency-file import */
+.file-input { width: auto; flex: 0 0 auto; padding: 6px; font-size: .8rem; }
+#dep-content {
+  margin-bottom: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .8rem;
+}
+
+/* Readiness checkpoint modal */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, .55);
+}
+.modal[hidden] { display: none; }
+.modal-card {
+  width: min(560px, 100%);
+  padding: 18px;
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.modal-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.modal-head .close {
+  border: 0;
+  background: transparent;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--muted);
+}
+.quiz-prompt { font-weight: 600; margin: 4px 0 10px; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: .88rem;
+}
+.quiz-option:hover { border-color: var(--accent); }
+.quiz-option input { width: auto; }
+.quiz-option.correct { border-color: var(--ok); background: var(--ok-soft); }
+.quiz-feedback {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: .84rem;
+  font-weight: 600;
+}
+.quiz-feedback.ok { background: var(--ok-soft); color: #14532d; }
+.quiz-feedback.fail { background: var(--warn-soft); color: #78350f; }
+.quiz-feedback[hidden] { display: none; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+

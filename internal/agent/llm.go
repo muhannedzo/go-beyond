@@ -109,9 +109,77 @@ func (c *Client) Enrich(ctx context.Context, in Input) (Result, error) {
 	return parseContent(parsed.Choices[0].Message.Content, c.model)
 }
 
+// Translate asks the LLM for a stack-to-stack mental-model translation. The
+// context controls the timeout.
+func (c *Client) Translate(ctx context.Context, in TranslateInput) (TranslateResult, error) {
+	payload, err := json.Marshal(chatRequest{
+		Model: c.model,
+		Messages: []chatMessage{
+			{Role: "system", Content: translateSystemPrompt},
+			{Role: "user", Content: translateUserPrompt(in)},
+		},
+		Temperature:    0.4,
+		ResponseFormat: &responseFmt{Type: "json_object"},
+	})
+	if err != nil {
+		return TranslateResult{}, fmt.Errorf("encode request: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/chat/completions", bytes.NewReader(payload))
+	if err != nil {
+		return TranslateResult{}, fmt.Errorf("build request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+c.apiKey)
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return TranslateResult{}, fmt.Errorf("call LLM: %w", err)
+	}
+	defer resp.Body.Close()
+
+	var parsed chatResponse
+	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+		return TranslateResult{}, fmt.Errorf("decode response: %w", err)
+	}
+	if parsed.Error != nil {
+		return TranslateResult{}, fmt.Errorf("LLM error: %s", parsed.Error.Message)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return TranslateResult{}, fmt.Errorf("LLM status %d", resp.StatusCode)
+	}
+	if len(parsed.Choices) == 0 {
+		return TranslateResult{}, fmt.Errorf("LLM returned no choices")
+	}
+	return parseTranslateContent(parsed.Choices[0].Message.Content, c.model)
+}
+
 type llmPayload struct {
 	Summary string   `json:"summary"`
 	Advice  []Advice `json:"advice"`
+}
+
+type llmTranslatePayload struct {
+	Summary  string    `json:"summary"`
+	Concepts []Concept `json:"concepts"`
+}
+
+// parseTranslateContent tolerates fenced code blocks and validates the shape.
+func parseTranslateContent(content, model string) (TranslateResult, error) {
+	content = strings.TrimSpace(content)
+	content = strings.TrimPrefix(content, "```json")
+	content = strings.TrimPrefix(content, "```")
+	content = strings.TrimSuffix(content, "```")
+	content = strings.TrimSpace(content)
+
+	var payload llmTranslatePayload
+	if err := json.Unmarshal([]byte(content), &payload); err != nil {
+		return TranslateResult{}, fmt.Errorf("parse LLM JSON: %w", err)
+	}
+	if len(payload.Concepts) == 0 {
+		return TranslateResult{}, fmt.Errorf("LLM returned no concepts")
+	}
+	return TranslateResult{Model: model, Summary: payload.Summary, Concepts: payload.Concepts}, nil
 }
 
 // parseContent tolerates fenced code blocks and validates the JSON shape.
@@ -151,6 +219,29 @@ func userPrompt(in Input) string {
 		"goal":           in.GoalTitle,
 		"known_skills":   known,
 		"missing_skills": missing,
+	})
+	return string(b)
+}
+
+const translateSystemPrompt = `You help an experienced developer transfer their mental model from a familiar stack onto a new one.
+Given the skills they already know (home stack) and the skills they still need (target stack), list the key concept mappings: what the familiar idea becomes in the new stack and what actually changes.
+Be concrete and name the real tools and idioms. Prefer 6-10 mappings.
+Reply with ONLY a JSON object of this exact shape, no prose and no markdown:
+{"summary":"one or two sentences","concepts":[{"home":"familiar concept","target":"its analogue in the target stack","explanation":"1-2 sentences on what changes"}]}`
+
+func translateUserPrompt(in TranslateInput) string {
+	known := make([]string, 0, len(in.Known))
+	for _, k := range in.Known {
+		known = append(known, k.Name)
+	}
+	missing := make([]string, 0, len(in.Missing))
+	for _, m := range in.Missing {
+		missing = append(missing, m.Name)
+	}
+	b, _ := json.Marshal(map[string]any{
+		"goal":              in.GoalTitle,
+		"home_stack_skills": known,
+		"target_stack_skills": missing,
 	})
 	return string(b)
 }
